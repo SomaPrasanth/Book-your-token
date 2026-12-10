@@ -15,6 +15,8 @@ Built with Kotlin Multiplatform: the portal client, parsing, booking/cancel logi
 
 ## Features
 
+- **Account switcher**: tap the circle in the upper-right header to add or select an account, or swipe up/down to cycle through saved accounts. Credentials remain encrypted. Switching reloads Tomorrow and clears the previous account's QR and greeting. Reminders follow the active account. Sign out removes all saved accounts.
+
 - **Daily reminder** at a time you choose (default 4:00 PM — bookings close around 5:30 PM the day before). Shows as a pop-up and follows your ringer: sound in ring mode, vibration in vibrate mode, silent in silent mode.
 - **Tomorrow's menu at a glance** — every item on offer for tomorrow, with price, available meals and anything you've already booked.
 - **Quick booking** — tap items, pick the meal and quantity (capped at the portal's limit), review the total, confirm.

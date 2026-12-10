@@ -148,7 +148,10 @@ fun BrandHeader(
                 }
             }
             CompositionLocalProvider(LocalContentColor provides Color.White) {
-                Row(content = actions)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    actions()
+                    LocalAccountAction.current?.invoke()
+                }
             }
         }
     }

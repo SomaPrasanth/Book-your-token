@@ -140,6 +140,7 @@ class TokensViewModel(private val container: AppContainer) : ViewModel() {
         return viewModelScope.launch {
             val body = client.studentDetailsJson(rollNo, jwt) ?: return@launch
             container.debugLog?.invoke("studDetails keys: ${StudentNames.keyNames(body)}")
+            if (credentialStore.rollNo() != rollNo) return@launch
             greeting.onPortalFetched(StudentNames.findFullName(body), DateUtils.today())
         }.also { nameJob = it }
     }

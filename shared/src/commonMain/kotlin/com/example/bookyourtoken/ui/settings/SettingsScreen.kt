@@ -345,7 +345,7 @@ fun SettingsScreen(
             onDismissRequest = { confirmSignOut = false },
             icon = { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null) },
             title = { Text("Sign out?") },
-            text = { Text("Your saved roll number and password will be removed and daily reminders will stop until you sign in again.") },
+            text = { Text("All saved accounts and passwords will be removed and daily reminders will stop until you sign in again.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmSignOut = false

@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
@@ -57,7 +58,8 @@ import com.example.bookyourtoken.ui.common.formatTime
 @Composable
 fun SetupScreen(
     onSaved: () -> Unit,
-    viewModel: SetupViewModel
+    viewModel: SetupViewModel,
+    onCancel: (() -> Unit)? = null
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
@@ -72,8 +74,15 @@ fun SetupScreen(
         topBar = {
             BrandHeader(
                 eyebrow = "PSG Tech hostel",
-                title = "StayEasy",
-                subtitle = "Food tokens and leave, made easy"
+                title = if (onCancel != null) "Add account" else "StayEasy",
+                subtitle = if (onCancel != null) "Your hostel portal account" else "Food tokens and leave, made easy",
+                actions = {
+                    if (onCancel != null) {
+                        IconButton(onClick = onCancel, enabled = !state.isSigningIn) {
+                            Icon(Icons.Filled.Close, contentDescription = "Cancel adding account")
+                        }
+                    }
+                }
             )
         }
     ) { padding ->
@@ -86,19 +95,23 @@ fun SetupScreen(
                 .padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf("BOILED EGG", "CHICKEN", "MUSHROOM", "SNACKS").forEach { FoodBadge(it, size = 56.dp) }
+            if (onCancel == null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf("BOILED EGG", "CHICKEN", "MUSHROOM", "SNACKS").forEach { FoodBadge(it, size = 56.dp) }
+                }
+                Spacer(Modifier.height(20.dp))
+                Text("Sign in", style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(20.dp))
-            Text("Sign in", style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(8.dp))
             Text(
-                "Quick food token booking, a daily reminder, and hostel leave for PSG hostel students. Sign in with your hostel portal account.",
+                if (onCancel != null) "Sign in to save another account. You can switch between your accounts anytime."
+                else "Quick food token booking, a daily reminder, and hostel leave for PSG hostel students. Sign in with your hostel portal account.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                textAlign = if (onCancel != null) TextAlign.Start else TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(if (onCancel != null) 24.dp else 32.dp))
 
             OutlinedTextField(
                 value = state.rollNo,
@@ -137,31 +150,48 @@ fun SetupScreen(
             )
             Spacer(Modifier.height(16.dp))
 
-            OutlinedCard(
-                onClick = { showTimePicker = true },
-                enabled = !state.isSigningIn,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        AppIcons.Schedule,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Daily reminder", style = MaterialTheme.typography.bodyLarge)
+            if (onCancel == null) {
+                OutlinedCard(
+                    onClick = { showTimePicker = true },
+                    enabled = !state.isSigningIn,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            AppIcons.Schedule,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Daily reminder", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "Bookings close around 5:30 PM the day before",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Text(
-                            "Bookings close around 5:30 PM the day before",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            formatTime(state.reminderHour, state.reminderMinute),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
+                }
+
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(AppIcons.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Text(
-                        formatTime(state.reminderHour, state.reminderMinute),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        "Daily reminder stays at ${formatTime(state.reminderHour, state.reminderMinute)} and follows the active account.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -200,7 +230,7 @@ fun SetupScreen(
                     Spacer(Modifier.width(12.dp))
                     Text("Signing in…")
                 } else {
-                    Text("Sign in & continue")
+                    Text(if (onCancel != null) "Sign in & add account" else "Sign in & continue")
                 }
             }
 

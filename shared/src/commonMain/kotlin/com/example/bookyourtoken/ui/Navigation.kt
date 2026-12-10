@@ -161,6 +161,38 @@ private fun AppNavHost(container: AppContainer, startOnQr: Boolean, openQrReques
         if (openQrRequest > 0 && container.credentials.hasCredentials()) openTab(Tab.Qr)
     }
 
+    val resetAccountScreens: () -> Unit = {
+        upcomingCount = 0
+        aheadPicked = 0
+        rootRoute = Routes.TOKENS
+        navController.navigate(Routes.TOKENS) {
+            popUpTo(navController.graph.id) { inclusive = true }
+        }
+    }
+    val accountAction: (@Composable () -> Unit)? = if (currentTab != null) ({
+        com.example.bookyourtoken.ui.common.AccountSwitcher(
+            container = container,
+            onSwitch = { roll ->
+                val switch = {
+                    if (container.credentials.switchTo(roll)) {
+                        container.qr.clear()
+                        container.greeting.clear()
+                        container.preferences.lastLeaveApprover = null
+                        container.reminders.cancel()
+                        container.reminders.schedule()
+                        container.reminders.scheduleQrReadyCheck()
+                        resetAccountScreens()
+                    }
+                }
+                if (aheadPicked > 0) pendingLeave = switch else switch()
+            },
+            onAdd = {
+                val add = { navController.navigate(Routes.SETUP) }
+                if (aheadPicked > 0) pendingLeave = add else add()
+            }
+        )
+    }) else null
+    CompositionLocalProvider(com.example.bookyourtoken.ui.common.LocalAccountAction provides accountAction) {
     Scaffold(
         // Each screen draws its own top bar and handles the status bar itself.
         contentWindowInsets = WindowInsets(0),
@@ -181,12 +213,12 @@ private fun AppNavHost(container: AppContainer, startOnQr: Boolean, openQrReques
             composable(Routes.SETUP) {
                 SetupScreen(
                     onSaved = {
-                        rootRoute = Routes.TOKENS
-                        navController.navigate(Routes.TOKENS) {
-                            popUpTo(Routes.SETUP) { inclusive = true }
-                        }
+                        container.preferences.lastLeaveApprover = null
+                        container.reminders.scheduleQrReadyCheck()
+                        resetAccountScreens()
                     },
-                    viewModel = viewModel { SetupViewModel(container) }
+                    viewModel = viewModel { SetupViewModel(container) },
+                    onCancel = if (container.credentials.hasCredentials()) ({ navController.popBackStack(); Unit }) else null
                 )
             }
             composable(Routes.TOKENS) { entry ->
@@ -262,6 +294,8 @@ private fun AppNavHost(container: AppContainer, startOnQr: Boolean, openQrReques
                 )
             }
         }
+    }
+
     }
 
     container.updater?.let { UpdateDialogHost(it) }
